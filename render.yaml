@@ -39,3 +39,4 @@ databases:
     region: singapore
     plan: 0.5c-1g
     diskSizeGB: 5
+    ipAllowList: [] # closed to the internet; the website reaches it over the private network

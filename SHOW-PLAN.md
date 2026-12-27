@@ -35,9 +35,8 @@ and that size stops at 512 MB.
    on this computer when it asks.
 3. Copy `TICKET_SECRET` from Render to a safe place. Never change it once tickets are sold: every
    ticket already issued would stop working.
-4. Allow this computer's address in the database's access settings. Then run `db/schema.sql` and
-   `scripts/seed.mjs` against its external address. This prints new staff passwords. Remove the
-   access again afterwards.
+4. In Render, open the website, then Shell, and run `npm run setup` once. It creates the tables and
+   the show, and prints the staff passwords one time only. Write them down.
 5. The online database starts empty, so no test orders count towards the 450.
 
 ## During sales
