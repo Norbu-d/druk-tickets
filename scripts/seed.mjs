@@ -14,8 +14,8 @@ const EVENT = {
   slug: process.env.EVENT_SLUG ?? "druk-live-2027",
   title: "Druk Live 2027",
   venue: "Kaja Throm, Phuentsholing",
-  starts_at: "2027-02-14T19:30:00+06:00",
-  doors_at: "2027-02-14T18:00:00+06:00",
+  starts_at: "2027-01-04T19:30:00+06:00",
+  doors_at: "2027-01-04T18:00:00+06:00",
   capacity: 450,
   code_prefix: "DL27",
 };

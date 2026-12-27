@@ -1,31 +1,35 @@
 # Plan for a one-night show
 
-Druk Live 2027, Sunday 14 February 2027, Kaja Throm, Phuentsholing. Sales open for 5 to 10 days.
+Druk Live 2027, Monday 4 January 2027, Kaja Throm, Phuentsholing. Doors 6:00 pm, start 7:30 pm.
 
 ## Hosting
 
 One Render account runs both parts. `render.yaml` in this folder sets them up.
 
-| Item | Price a month | About 3 weeks |
+| Item | Price a month | About 2 weeks |
 |---|---|---|
-| Website, 1 processor and 2 GB memory | $25 | $18 |
-| Database, 1 GB memory, plus 5 GB of storage | $20.50 | $15 |
+| Website, half a processor and 512 MB memory | $7 | $3.30 |
+| Database, 256 MB memory and 1 GB of storage | $6.30 | $2.90 |
 
 Render bills by the second, so switching off early saves money. Check the prices when signing up.
-Do not pick the $7 website size: under a 200-buyer rush the site used about 520 MB of memory,
-and that size stops at 512 MB.
+In a 200-buyer rush the site stayed at about 325 MB of memory. Pages will be slower than on a
+bigger server at the very busiest moment. If sales opening is slow, move the website up to the
+$25 size for that day in Render's settings (about $0.60 extra a day), then back down.
 
 ## Dates
 
-| When | 10 days of sales | 5 days of sales |
-|---|---|---|
-| Site online, one small real payment tested | 1 February | 6 February |
-| Rehearse the scanner at Kaja Throm | by 3 February | by 8 February |
-| Open sales | 4 February | 9 February |
-| Close sales, export and print the ticket list | 13 February, evening | 13 February, evening |
-| Show, doors 6:00 pm | 14 February | 14 February |
-| Settle refunds, export the final records | by 20 February | by 20 February |
-| Switch off the site and database | 21 February | 21 February |
+There are 8 days from 27 December to the show, so there is no spare week.
+
+| When | What |
+|---|---|
+| 27 to 28 December | Show the client the demo on the laptop (`start-demo.cmd`). Agree date, prices and venue |
+| 29 December | Put the site online. One small real payment, start to finish |
+| 30 December | Open sales |
+| By 2 January | Test the scanner at Kaja Throm with a real phone |
+| 3 January, evening | Export and print the ticket list, in case the network fails at the gate |
+| 4 January | Show. Doors 6:00 pm |
+| By 10 January | Settle refunds, export the final records |
+| 11 January | Switch off the site and database |
 
 ## Going online
 

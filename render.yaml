@@ -1,15 +1,16 @@
 # Render reads this file and creates both parts of the site.
 # Region cannot be changed later. Prices when written (December 2026), billed by the second:
-# web 1c-2g $25 a month, database 0.5c-1g $19 a month plus storage.
+# web $7 a month, database $6 a month plus $0.30 for storage.
 services:
   - type: web
     name: druk-tickets
     runtime: node
     region: singapore
-    plan: 1c-2g
+    plan: 0.5c-512mb
     numInstances: 1 # guess limits are kept in memory, so run exactly one
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm start
+    # The memory limit keeps a 200-buyer rush at about 325 MB, inside this server's 512 MB.
+    startCommand: node --max-old-space-size=200 node_modules/next/dist/bin/next start
     healthCheckPath: /login # does not touch the database, so a database blip cannot restart the site
     autoDeployTrigger: "off" # nothing changes during sales unless someone presses Deploy
     envVars:
@@ -37,6 +38,6 @@ services:
 databases:
   - name: druk-tickets-db
     region: singapore
-    plan: 0.5c-1g
-    diskSizeGB: 5
+    plan: 0.1c-256mb
+    diskSizeGB: 1
     ipAllowList: [] # closed to the internet; the website reaches it over the private network
