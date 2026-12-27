@@ -31,6 +31,18 @@ There are 8 days from 27 December to the show, so there is no spare week.
 | By 10 January | Pay every refund still listed on the owner page, save the final records |
 | 11 January | Switch off the site and database |
 
+## Paper cards
+
+1. Owner page, **Paper cards**, **Make cards**, then **Print**: five to an A4 page, thick paper, 100% size.
+2. New cards are switched off and the gate refuses them. Switch on the numbers you sell or hand to a
+   shop. That takes the seats, so paper and online together can never pass the limit.
+3. The money total counts a card as sold from the moment it is switched on.
+4. When a shop returns cards, enter their numbers and press **Came back unsold** before the doors open.
+5. The gate scans paper and phone tickets the same way.
+
+Do not print the real cards until the date, venue, prices and website address are final. Cards only
+work with the database and `TICKET_SECRET` they were made with, so make them on the live site.
+
 ## Refunds
 
 1. Owner page, All tickets, **Cancel & refund**. The QR stops working at once and the seat goes back

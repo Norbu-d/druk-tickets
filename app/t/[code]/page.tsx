@@ -63,7 +63,7 @@ export default async function Ticket({ params }: { params: Promise<{ code: strin
           </div>
           <dl>
             <div><dt>Name</dt><dd>{t.buyer_name}</dd></div>
-            <div><dt>CID</dt><dd>••••{t.cid_last4}</dd></div>
+            {t.cid_last4 && <div><dt>CID</dt><dd>••••{t.cid_last4}</dd></div>}
             <div><dt>Type</dt><dd>{t.tier}</dd></div>
             <div>
               <dt>Status</dt>

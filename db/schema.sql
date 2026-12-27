@@ -34,7 +34,7 @@ create table if not exists orders (
   phone           text not null default '',
   qty             int  not null check (qty between 1 and 10),
   amount_minor    int  not null,
-  channel         text not null default 'online',   -- online | counter
+  channel         text not null default 'online',   -- online | counter | paper
   status          text not null default 'pending',  -- pending | awaiting | issued | rejected | cancelled
   journal_no      text,
   hold_expires_at timestamptz,
@@ -68,6 +68,17 @@ alter table tickets add column if not exists cancelled_at timestamptz;
 create unique index if not exists tickets_code_key on tickets (code);
 create index if not exists tickets_event_idx on tickets (event_id, redeemed_at);
 
+-- Printed cards. Switching one on creates an ordinary ticket with the same code; until then the
+-- gate refuses it, so an unsold, lost or stolen card is worthless.
+create table if not exists cards (
+  event_id    uuid not null references events(id),
+  tier_id     uuid not null references tiers(id),
+  no          int  not null,
+  code        text not null unique,
+  created_at  timestamptz not null default now(),
+  primary key (event_id, no)
+);
+
 create table if not exists staff (
   id            uuid primary key default gen_random_uuid(),
   username      text unique not null,
@@ -82,7 +93,7 @@ create table if not exists scan_log (
   id       bigserial primary key,
   event_id uuid not null references events(id),
   code     text not null,
-  outcome  text not null,                  -- admitted | duplicate | cancelled | unknown | bad_signature
+  outcome  text not null,                  -- admitted | duplicate | cancelled | not_sold | unknown | bad_signature
   staff    text,
   at       timestamptz not null default now()
 );

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Awaiting = {
@@ -122,7 +123,8 @@ export default function Board({ staffName, when, tiers }:
             {data.event.title} · {staffName}
           </p>
         </div>
-        <form action="/api/auth/logout" method="post" style={{ marginLeft: "auto" }}>
+        <Link href="/admin/cards" style={{ marginLeft: "auto", marginRight: 18, fontSize: 13.5 }}>Paper cards</Link>
+        <form action="/api/auth/logout" method="post">
           <button className="mut" style={{ fontSize: 13 }}>Sign out</button>
         </form>
       </header>

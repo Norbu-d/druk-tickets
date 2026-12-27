@@ -6,6 +6,7 @@ type Result =
   | { outcome: "admitted"; buyer_name: string; cid_last4: string; tier: string }
   | { outcome: "duplicate"; buyer_name: string; cid_last4: string; tier: string; redeemed_at: string; redeemed_by: string }
   | { outcome: "cancelled"; buyer_name: string; cid_last4: string; tier: string }
+  | { outcome: "not_sold"; no: number }
   | { outcome: "unknown"; reason?: string }
   | { outcome: "error"; reason: string };
 
@@ -72,6 +73,9 @@ export default function Scanner({ staffName }: { staffName: string }) {
       } else if (data.outcome === "cancelled") {
         beep(false);
         push(`Cancelled ticket: ${data.buyer_name}`);
+      } else if (data.outcome === "not_sold") {
+        beep(false);
+        push(`Card ${data.no} was never sold`);
       } else {
         beep(false);
         push("Rejected unknown code");
@@ -148,7 +152,8 @@ export default function Scanner({ staffName }: { staffName: string }) {
 
   const tone =
     result.outcome === "admitted" ? "#12795D"
-    : result.outcome === "duplicate" || result.outcome === "cancelled" || result.outcome === "unknown" ? "#C3341F"
+    : result.outcome === "duplicate" || result.outcome === "cancelled"
+      || result.outcome === "not_sold" || result.outcome === "unknown" ? "#C3341F"
     : result.outcome === "error" ? "#8A5A00"
     : "#221E18";
 
@@ -190,7 +195,7 @@ export default function Scanner({ staffName }: { staffName: string }) {
               <div style={{ fontSize: 30, fontWeight: 700 }}>ADMIT</div>
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 6 }}>{result.buyer_name}</div>
               <div style={{ fontSize: 13, opacity: .9, marginTop: 4 }}>
-                {result.tier} · CID ••••{result.cid_last4} · check the card
+                {result.cid_last4 ? `${result.tier}, CID ••••${result.cid_last4}, check their CID` : `${result.tier}, paper card`}
               </div>
             </div>
           )}
@@ -211,6 +216,15 @@ export default function Scanner({ staffName }: { staffName: string }) {
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 6 }}>{result.buyer_name}</div>
               <div style={{ fontSize: 13, opacity: .9, marginTop: 4 }}>
                 The organiser cancelled this ticket. Do not let them in with it.
+              </div>
+            </div>
+          )}
+          {result.outcome === "not_sold" && (
+            <div>
+              <div style={{ fontSize: 26, fontWeight: 700 }}>NOT SOLD</div>
+              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 6 }}>Card {result.no}</div>
+              <div style={{ fontSize: 13, opacity: .9, marginTop: 4 }}>
+                This paper card was never switched on. Do not let them in. Call the organiser.
               </div>
             </div>
           )}

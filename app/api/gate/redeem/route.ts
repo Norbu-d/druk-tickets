@@ -61,11 +61,13 @@ export async function POST(req: Request) {
       [clean, ev.id],
     );
 
-    const outcome = !prior ? "unknown" : prior.cancelled_at ? "cancelled" : "duplicate";
+    const card = prior ? null : await one<{ no: number }>(
+      "select no from cards where code = $1 and event_id = $2", [clean, ev.id]);
+    const outcome = card ? "not_sold" : !prior ? "unknown" : prior.cancelled_at ? "cancelled" : "duplicate";
     await q("insert into scan_log (event_id, code, outcome, staff) values ($1,$2,$3,$4)",
       [ev.id, clean, outcome, staff.name]);
 
-    return NextResponse.json(prior ? { outcome, ...prior } : { outcome });
+    return NextResponse.json({ outcome, ...prior, ...card });
   } catch (e) {
     if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
     console.error(e);
