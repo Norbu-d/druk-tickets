@@ -38,6 +38,7 @@ export async function POST(req: Request) {
         where t.code = $1
           and t.event_id = $2
           and t.redeemed_at is null
+          and t.cancelled_at is null
           and ti.id = t.tier_id
       returning t.buyer_name, t.cid_last4, ti.name as tier`,
       [clean, ev.id, staff.name],
@@ -49,18 +50,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ outcome: "admitted", ...admitted });
     }
 
-    // Changed nothing: either already used, or no such ticket. Say which — the person
+    // Changed nothing: already used, cancelled, or no such ticket. Say which — the person
     // at the door needs to know who it belongs to and when it first came through.
     const prior = await one<{
-      buyer_name: string; cid_last4: string; tier: string; redeemed_at: string; redeemed_by: string;
+      buyer_name: string; cid_last4: string; tier: string; redeemed_at: string | null; redeemed_by: string | null; cancelled_at: string | null;
     }>(
-      `select t.buyer_name, t.cid_last4, ti.name as tier, t.redeemed_at, t.redeemed_by
+      `select t.buyer_name, t.cid_last4, ti.name as tier, t.redeemed_at, t.redeemed_by, t.cancelled_at
          from tickets t join tiers ti on ti.id = t.tier_id
         where t.code = $1 and t.event_id = $2`,
       [clean, ev.id],
     );
 
-    const outcome = prior ? "duplicate" : "unknown";
+    const outcome = !prior ? "unknown" : prior.cancelled_at ? "cancelled" : "duplicate";
     await q("insert into scan_log (event_id, code, outcome, staff) values ($1,$2,$3,$4)",
       [ev.id, clean, outcome, staff.name]);
 

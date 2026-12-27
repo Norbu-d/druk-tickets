@@ -24,9 +24,9 @@ export default async function Pay({ params }: { params: Promise<{ orderId: strin
 
   const order = !isOrderId(orderId) ? null : await one<{
     id: string; amount_minor: number; qty: number; status: string;
-    hold_expires_at: string; tier: string;
+    hold_expires_at: string; tier: string; refund_journal: string | null;
   }>(
-    `select o.id, o.amount_minor, o.qty, o.status, o.hold_expires_at, ti.name as tier
+    `select o.id, o.amount_minor, o.qty, o.status, o.hold_expires_at, o.refund_journal, ti.name as tier
        from orders o join tiers ti on ti.id = o.tier_id
       where o.id = $1 and o.event_id = $2`,
     [orderId, ev.id],
@@ -64,6 +64,18 @@ export default async function Pay({ params }: { params: Promise<{ orderId: strin
             {tickets.length === 1 ? "Open ticket" : `Open ticket ${i + 1}`}
           </Link>
         ))}
+      </Shell>
+    );
+  }
+
+  if (order.status === "cancelled") {
+    return (
+      <Shell title="Order cancelled">
+        <p>These tickets were cancelled and will not be accepted at the gate.</p>
+        <p>{order.refund_journal
+          ? <>Your refund of <b>{nu(order.amount_minor)}</b> was sent. {order.refund_journal.toLowerCase() === "cash"
+              ? "It was paid in cash." : <>Bank journal number: <b>{order.refund_journal}</b></>}</>
+          : <>Your refund of <b>{nu(order.amount_minor)}</b> has not been sent yet. The organiser sends it by hand.</>}</p>
       </Shell>
     );
   }

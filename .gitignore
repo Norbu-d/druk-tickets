@@ -7,3 +7,4 @@ node_modules
 .pgdata
 .staff-logins.local
 *.tsbuildinfo
+demo-video/

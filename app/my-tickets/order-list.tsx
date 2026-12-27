@@ -6,6 +6,7 @@ const SAYS: Record<OrderStatus, string> = {
   awaiting: "Waiting for the organiser to confirm",
   issued: "Ready",
   rejected: "Payment not confirmed",
+  cancelled: "Cancelled",
 };
 
 export default function OrderList({ orders }: { orders: OrderRow[] }) {

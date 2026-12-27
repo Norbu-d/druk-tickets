@@ -14,9 +14,9 @@ export default async function Ticket({ params }: { params: Promise<{ code: strin
 
   // A made-up code fails its signature here and never reaches the database.
   const t = !verifyTicketCode(ev.code_prefix, code) ? null : await one<{
-    code: string; buyer_name: string; cid_last4: string; tier: string; redeemed_at: string | null;
+    code: string; buyer_name: string; cid_last4: string; tier: string; redeemed_at: string | null; cancelled_at: string | null;
   }>(
-    `select t.code, t.buyer_name, t.cid_last4, ti.name as tier, t.redeemed_at
+    `select t.code, t.buyer_name, t.cid_last4, ti.name as tier, t.redeemed_at, t.cancelled_at
        from tickets t join tiers ti on ti.id = t.tier_id
       where t.code = $1 and t.event_id = $2`,
     [code.toUpperCase(), ev.id],
@@ -28,6 +28,18 @@ export default async function Ticket({ params }: { params: Promise<{ code: strin
         <div className="flow-in">
           <h1>Ticket not found</h1>
           <div className="panel"><p>No ticket has that code. Check the link you were given.</p></div>
+        </div>
+      </main>
+    );
+  }
+
+  if (t.cancelled_at) {
+    return (
+      <main className={`show flow ${showFonts}`}>
+        <div className="flow-in">
+          <h1>Ticket cancelled</h1>
+          <div className="panel"><p>Ticket {t.code} was cancelled and will not be accepted at the gate. Contact the
+            organiser if you did not expect this.</p></div>
         </div>
       </main>
     );

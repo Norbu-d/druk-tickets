@@ -10,16 +10,25 @@ type Issued = {
   phone: string; wa: string | null; told_at: string | null;
 };
 type Ticket = {
-  code: string; buyer_name: string; cid_last4: string; tier: string; redeemed_at: string | null;
+  code: string; order_id: string; buyer_name: string; tier: string; redeemed_at: string | null;
+  qty: number; amount_minor: number; phone: string;
+};
+type Refund = {
+  id: string; buyer_name: string; qty: number; phone: string; amount_minor: number;
+  journal_no: string | null; refund_journal: string | null; refunded_at: string | null;
 };
 type Data = {
   event: { title: string; venue: string; capacity: number };
   awaiting: Awaiting[];
   issued: Issued[];
   tickets: Ticket[];
+  refunds: Refund[];
   stats: { sold: number; admitted: number; takenMinor: number };
 };
 
+const day = (d: string) => new Date(d).toLocaleString("en-GB", {
+  timeZone: "Asia/Thimphu", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+});
 const nu = (m: number) => "Nu " + (m / 100).toLocaleString("en-US");
 
 export default function Board({ staffName, when, tiers }:
@@ -29,6 +38,8 @@ export default function Board({ staffName, when, tiers }:
   const [name, setName] = useState("");
   const [cid, setCid] = useState("");
   const [err, setErr] = useState("");
+  const [asking, setAsking] = useState<string | null>(null);
+  const [sent, setSent] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/orders", { cache: "no-store" });
@@ -45,6 +56,20 @@ export default function Board({ staffName, when, tiers }:
   async function decide(id: string, action: "confirm" | "reject") {
     setBusy(id);
     await send(`/api/admin/orders/${id}/confirm`, { action });
+    setBusy(null);
+    load();
+  }
+
+  async function cancel(id: string) {
+    setBusy(id);
+    await send(`/api/admin/orders/${id}/cancel`, {});
+    setBusy(null); setAsking(null);
+    load();
+  }
+
+  async function refunded(id: string) {
+    setBusy(id);
+    await send(`/api/admin/orders/${id}/refunded`, { journal: sent[id] ?? "" });
     setBusy(null);
     load();
   }
@@ -83,6 +108,10 @@ export default function Board({ staffName, when, tiers }:
   }
 
   if (!data) return <main className="wrap"><p className="mut">Loading…</p></main>;
+
+  const orders = new Map<string, Ticket[]>();
+  for (const t of data.tickets) orders.set(t.order_id, [...(orders.get(t.order_id) ?? []), t]);
+  const owed = data.refunds.filter((r) => !r.refunded_at);
 
   return (
     <main className="wrap wide">
@@ -152,9 +181,7 @@ export default function Board({ staffName, when, tiers }:
                   <b style={{ fontSize: 14.5, display: "block" }}>{o.buyer_name}</b>
                   <small className="mut" style={{ fontSize: 12.5 }}>
                     {o.qty} × {o.tier}, {o.phone || "no mobile number"}
-                    {o.told_at && <><br />WhatsApp opened {new Date(o.told_at).toLocaleString("en-GB", {
-                      timeZone: "Asia/Thimphu", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-                    })}</>}
+                    {o.told_at && <><br />WhatsApp opened {day(o.told_at)}</>}
                   </small>
                 </div>
                 {o.wa ? (
@@ -188,19 +215,81 @@ export default function Board({ staffName, when, tiers }:
         </div>
       </div>
 
+      {data.refunds.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 15.5, margin: "24px 0 11px" }}>
+            Refunds ({owed.length} to pay, {nu(owed.reduce((n, r) => n + r.amount_minor, 0))})
+          </h3>
+          {data.refunds.map((r) => (
+            <div key={r.id} className="card" style={{ marginBottom: 11 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                <div>
+                  <b style={{ fontSize: 15 }}>{r.buyer_name}</b>
+                  <small className="mut" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+                    {r.qty} cancelled, {r.phone || "no mobile number"}, paid with {r.journal_no}
+                  </small>
+                </div>
+                <b style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>{nu(r.amount_minor)}</b>
+              </div>
+              {r.refunded_at ? (
+                <p className="ok" style={{ margin: "12px 0 0" }}>
+                  Refunded {day(r.refunded_at)}, {r.refund_journal}
+                </p>
+              ) : (
+                <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                  <input value={sent[r.id] ?? ""} onChange={(e) => setSent({ ...sent, [r.id]: e.target.value })}
+                         placeholder="Refund journal number, or cash" aria-label={`Refund journal for ${r.buyer_name}`} />
+                  <button className="cta" style={{ width: "auto", padding: "0 18px", fontSize: 13.5, whiteSpace: "nowrap" }}
+                          disabled={busy === r.id} onClick={() => refunded(r.id)}>
+                    I sent it back
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+
       <h3 style={{ fontSize: 15.5, margin: "24px 0 11px" }}>All tickets</h3>
-      {data.tickets.map((t) => (
-        <div key={t.code} style={{ display: "flex", alignItems: "center", gap: 10, background: "#fff",
-                                   borderRadius: 16, padding: "12px 14px", marginBottom: 8 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ fontSize: 14, display: "block" }}>{t.buyer_name}</b>
-            <small className="mono mut" style={{ fontSize: 11.5 }}>{t.code} · {t.tier}</small>
+      {[...orders].map(([id, list]) => {
+        const o = list[0], used = list.some((t) => t.redeemed_at);
+        return (
+          <div key={id} className="card" style={{ padding: "12px 16px", marginBottom: 9 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ fontSize: 14.5, display: "block" }}>{o.buyer_name}</b>
+                <small className="mut" style={{ fontSize: 12.5 }}>{o.qty} × {o.tier}, {nu(o.amount_minor)}</small>
+              </div>
+              {!used && asking !== id && (
+                <button className="mut" style={{ fontSize: 13, textDecoration: "underline", padding: 8 }}
+                        onClick={() => setAsking(id)}>Cancel &amp; refund</button>
+              )}
+            </div>
+            {asking === id && !used && (
+              <div className="err" role="alert" style={{ margin: "10px 0 4px" }}>
+                <b>Cancel {o.qty === 1 ? "this ticket" : `all ${o.qty} tickets`} for {o.buyer_name}?</b> The
+                QR stops working now, and this cannot be undone. You then send {nu(o.amount_minor)} back
+                yourself from your bank app.
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <button className="cta" style={{ flex: 1, padding: 11, fontSize: 13.5, background: "var(--red)" }}
+                          disabled={busy === id} onClick={() => cancel(id)}>Yes, cancel</button>
+                  <button className="cta sec" style={{ flex: 1, padding: 11, fontSize: 13.5 }}
+                          onClick={() => setAsking(null)}>Keep</button>
+                </div>
+              </div>
+            )}
+            {list.map((t) => (
+              <div key={t.code} style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 9 }}>
+                <span className="mono mut" style={{ flex: 1, minWidth: 0, fontSize: 12 }}>{t.code}</span>
+                {!t.redeemed_at && <a href={`/t/${t.code}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Open QR</a>}
+                {t.redeemed_at
+                  ? <span className="badge u">Used</span>
+                  : <span className="badge v">Valid</span>}
+              </div>
+            ))}
           </div>
-          {t.redeemed_at
-            ? <span className="badge u">Used</span>
-            : <span className="badge v">Valid</span>}
-        </div>
-      ))}
+        );
+      })}
     </main>
   );
 }

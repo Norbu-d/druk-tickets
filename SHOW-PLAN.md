@@ -28,8 +28,18 @@ There are 8 days from 27 December to the show, so there is no spare week.
 | By 2 January | Test the scanner at Kaja Throm with a real phone |
 | 3 January, evening | Export and print the ticket list, in case the network fails at the gate |
 | 4 January | Show. Doors 6:00 pm |
-| By 10 January | Settle refunds, export the final records |
+| By 10 January | Pay every refund still listed on the owner page, save the final records |
 | 11 January | Switch off the site and database |
+
+## Refunds
+
+1. Owner page, All tickets, **Cancel & refund**. The QR stops working at once and the seat goes back
+   on sale. This cancels the whole order and cannot be undone.
+2. Send the money back from your bank app. The site never moves money.
+3. Under Refunds, type the bank's journal number (or cash) and press **I sent it back**. The buyer
+   sees it on their order page.
+
+An order with a ticket already used at the gate cannot be cancelled.
 
 ## Going online
 

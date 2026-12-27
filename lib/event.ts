@@ -30,7 +30,7 @@ export const seatsLeft = cached(3_000, async () => {
 });
 
 /**
- * Tickets already issued, plus orders holding seats right now. An unpaid order holds its
+ * Tickets issued and not cancelled, plus orders holding seats right now. An unpaid order holds its
  * seats until the hold runs out. Once the buyer says they have paid ('awaiting') the seats
  * stay theirs until the organiser confirms or rejects, however long that takes.
  *
@@ -39,7 +39,7 @@ export const seatsLeft = cached(3_000, async () => {
 export async function soldAndHeld(eventId: string, db: Pick<PoolClient, "query"> = pool): Promise<number> {
   const { rows } = await db.query<{ n: string }>(
     `select coalesce(
-       (select count(*) from tickets where event_id = $1), 0) +
+       (select count(*) from tickets where event_id = $1 and cancelled_at is null), 0) +
        coalesce((select sum(qty) from orders
                   where event_id = $1
                     and (status = 'awaiting'

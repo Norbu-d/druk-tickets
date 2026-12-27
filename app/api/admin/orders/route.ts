@@ -32,16 +32,26 @@ export async function GET() {
     );
 
     const tickets = await q(
-      `select t.code, t.buyer_name, t.cid_last4, t.redeemed_at, ti.name as tier
-         from tickets t join tiers ti on ti.id = t.tier_id
-        where t.event_id = $1
-        order by t.created_at desc
+      `select t.code, t.order_id, t.buyer_name, t.redeemed_at, ti.name as tier, o.qty, o.amount_minor, o.phone
+         from tickets t join tiers ti on ti.id = t.tier_id join orders o on o.id = t.order_id
+        where t.event_id = $1 and t.cancelled_at is null
+        order by t.created_at desc, t.order_id, t.code
+        limit 500`,
+      [ev.id],
+    );
+
+    // Money still owed comes first, longest wait at the top.
+    const refunds = await q(
+      `select id, buyer_name, qty, phone, amount_minor, journal_no, refund_journal, refunded_at
+         from orders
+        where event_id = $1 and status = 'cancelled'
+        order by refunded_at is not null, refunded_at desc, cancelled_at
         limit 500`,
       [ev.id],
     );
 
     const stats = await one<{ sold: string; admitted: string; taken: string }>(
-      `select (select count(*) from tickets where event_id = $1)                         as sold,
+      `select (select count(*) from tickets where event_id = $1 and cancelled_at is null) as sold,
               (select count(*) from tickets where event_id = $1 and redeemed_at is not null) as admitted,
               (select coalesce(sum(amount_minor),0) from orders
                  where event_id = $1 and status = 'issued')                              as taken`,
@@ -53,6 +63,7 @@ export async function GET() {
       awaiting,
       issued: issued.map((o) => ({ ...o, wa: whatsapp(o.phone) })),
       tickets,
+      refunds,
       stats: {
         sold: Number(stats?.sold ?? 0),
         admitted: Number(stats?.admitted ?? 0),

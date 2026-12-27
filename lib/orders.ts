@@ -1,6 +1,6 @@
 import { q } from "./db";
 
-export type OrderStatus = "pending" | "awaiting" | "issued" | "rejected";
+export type OrderStatus = "pending" | "awaiting" | "issued" | "rejected" | "cancelled";
 export type OrderRow = { id: string; status: OrderStatus; qty: number; tier: string };
 
 /** Remembers this browser's orders so the buyer can close the page and come back. */

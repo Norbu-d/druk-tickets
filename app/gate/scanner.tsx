@@ -5,6 +5,7 @@ type Result =
   | { outcome: "idle" }
   | { outcome: "admitted"; buyer_name: string; cid_last4: string; tier: string }
   | { outcome: "duplicate"; buyer_name: string; cid_last4: string; tier: string; redeemed_at: string; redeemed_by: string }
+  | { outcome: "cancelled"; buyer_name: string; cid_last4: string; tier: string }
   | { outcome: "unknown"; reason?: string }
   | { outcome: "error"; reason: string };
 
@@ -68,6 +69,9 @@ export default function Scanner({ staffName }: { staffName: string }) {
       } else if (data.outcome === "duplicate") {
         beep(false);
         push(`Duplicate — ${data.buyer_name}`);
+      } else if (data.outcome === "cancelled") {
+        beep(false);
+        push(`Cancelled ticket: ${data.buyer_name}`);
       } else {
         beep(false);
         push("Rejected unknown code");
@@ -144,7 +148,7 @@ export default function Scanner({ staffName }: { staffName: string }) {
 
   const tone =
     result.outcome === "admitted" ? "#12795D"
-    : result.outcome === "duplicate" || result.outcome === "unknown" ? "#C3341F"
+    : result.outcome === "duplicate" || result.outcome === "cancelled" || result.outcome === "unknown" ? "#C3341F"
     : result.outcome === "error" ? "#8A5A00"
     : "#221E18";
 
@@ -198,6 +202,15 @@ export default function Scanner({ staffName }: { staffName: string }) {
                 First scanned{" "}
                 {new Date(result.redeemed_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                 {result.redeemed_by ? ` by ${result.redeemed_by}` : ""}
+              </div>
+            </div>
+          )}
+          {result.outcome === "cancelled" && (
+            <div>
+              <div style={{ fontSize: 26, fontWeight: 700 }}>CANCELLED</div>
+              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 6 }}>{result.buyer_name}</div>
+              <div style={{ fontSize: 13, opacity: .9, marginTop: 4 }}>
+                The organiser cancelled this ticket. Do not let them in with it.
               </div>
             </div>
           )}

@@ -35,7 +35,7 @@ create table if not exists orders (
   qty             int  not null check (qty between 1 and 10),
   amount_minor    int  not null,
   channel         text not null default 'online',   -- online | counter
-  status          text not null default 'pending',  -- pending | awaiting | issued | rejected | expired
+  status          text not null default 'pending',  -- pending | awaiting | issued | rejected | cancelled
   journal_no      text,
   hold_expires_at timestamptz,
   confirmed_by    text,
@@ -43,6 +43,11 @@ create table if not exists orders (
 );
 -- When the organiser opened the "your ticket is ready" WhatsApp message for this buyer.
 alter table orders add column if not exists told_at timestamptz;
+-- A cancelled order's money is owed back until refunded_at is set. The transfer is made by hand.
+alter table orders add column if not exists cancelled_at timestamptz;
+alter table orders add column if not exists cancelled_by text;
+alter table orders add column if not exists refunded_at timestamptz;
+alter table orders add column if not exists refund_journal text;
 create index if not exists orders_status_idx on orders (event_id, status, created_at desc);
 
 create table if not exists tickets (
@@ -57,6 +62,8 @@ create table if not exists tickets (
   redeemed_by text,
   created_at  timestamptz not null default now()
 );
+-- A cancelled ticket is refused at the gate and does not count as sold.
+alter table tickets add column if not exists cancelled_at timestamptz;
 -- The code must be globally unique: the gate looks a ticket up by code alone.
 create unique index if not exists tickets_code_key on tickets (code);
 create index if not exists tickets_event_idx on tickets (event_id, redeemed_at);
@@ -75,7 +82,7 @@ create table if not exists scan_log (
   id       bigserial primary key,
   event_id uuid not null references events(id),
   code     text not null,
-  outcome  text not null,                  -- admitted | duplicate | unknown | bad_signature
+  outcome  text not null,                  -- admitted | duplicate | cancelled | unknown | bad_signature
   staff    text,
   at       timestamptz not null default now()
 );
