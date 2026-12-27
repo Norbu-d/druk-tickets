@@ -1,0 +1,41 @@
+# Render reads this file and creates both parts of the site.
+# Region cannot be changed later. Prices when written (December 2026), billed by the second:
+# web 1c-2g $25 a month, database 0.5c-1g $19 a month plus storage.
+services:
+  - type: web
+    name: druk-tickets
+    runtime: node
+    region: singapore
+    plan: 1c-2g
+    numInstances: 1 # guess limits are kept in memory, so run exactly one
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /login # does not touch the database, so a database blip cannot restart the site
+    autoDeployTrigger: "off" # nothing changes during sales unless someone presses Deploy
+    envVars:
+      - key: NODE_VERSION
+        value: "24.14.0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: druk-tickets-db
+          property: connectionString
+      # Made once by Render. Copy TICKET_SECRET somewhere safe and never change it after selling.
+      - key: TICKET_SECRET
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: EVENT_SLUG
+        value: druk-live-2027
+      # Render asks for these three. Copy them from .env on this computer.
+      - key: PAYMENT_QR
+        sync: false
+      - key: PAYMENT_ACCOUNT
+        sync: false
+      - key: PAYMENT_NAME
+        sync: false
+
+databases:
+  - name: druk-tickets-db
+    region: singapore
+    plan: 0.5c-1g
+    diskSizeGB: 5
